@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Team Task Manager
 
-## Getting Started
+Full-stack team task manager with authentication, projects, role-based access (Admin/Member), tasks, and dashboard.
 
-First, run the development server:
+## Stack
+
+- **Next.js 15** (App Router) — frontend + REST APIs
+- **PostgreSQL** + **Prisma**
+- **JWT** session cookies
+- **Railway** deployment
+
+## Features
+
+- Signup / Login / Logout
+- Create projects (creator becomes Admin)
+- Add team members by email (Admin only)
+- Create & assign tasks, update status
+- Dashboard: task counts, my tasks, overdue tasks
+- RBAC: Admin vs Member per project
+
+## Local setup
+
+1. Install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Copy env and set secrets:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Start PostgreSQL (Docker example):
 
-## Learn More
+```bash
+docker run --name teamtask-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=teamtask -p 5432:5432 -d postgres:16
+```
 
-To learn more about Next.js, take a look at the following resources:
+Set `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/teamtask`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. Run migrations and dev server:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npx prisma migrate deploy
+npm run dev
+```
 
-## Deploy on Vercel
+Open [http://localhost:3000](http://localhost:3000)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Railway deployment (required)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push this repo to GitHub.
+2. Create a project on [Railway](https://railway.app).
+3. Add **PostgreSQL** plugin → copy `DATABASE_URL` to your app service variables.
+4. Add variables:
+   - `DATABASE_URL` (from Postgres service)
+   - `JWT_SECRET` (long random string, e.g. `openssl rand -base64 32`)
+   - `NODE_ENV=production`
+5. Deploy the app service from your repo.
+6. In **Settings → Deploy**, set release command (optional if using build script):
+
+```bash
+npx prisma migrate deploy
+```
+
+7. Open the generated public URL and test signup → create project → add task.
+
+## API overview
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/signup` | Register |
+| POST | `/api/auth/login` | Login |
+| POST | `/api/auth/logout` | Logout |
+| GET | `/api/auth/me` | Current user |
+| GET/POST | `/api/projects` | List / create projects |
+| GET/PATCH/DELETE | `/api/projects/:id` | Project detail |
+| POST | `/api/projects/:id/members` | Add member (Admin) |
+| GET/POST | `/api/projects/:id/tasks` | List / create tasks |
+| PATCH/DELETE | `/api/tasks/:id` | Update / delete task |
+| GET | `/api/dashboard` | Dashboard stats |
+
+## Demo flow for reviewers
+
+1. Sign up as User A → create project "Sprint 1"
+2. Sign up as User B in another browser/incognito
+3. User A adds User B's email as Member
+4. Create tasks, assign to User B, set due dates
+5. User B updates task status on dashboard
+6. Check overdue tasks on dashboard
